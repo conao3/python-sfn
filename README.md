@@ -1,4 +1,8 @@
-# sfn
+<p align="center"><img src="docs/assets/banner.png" alt="sfn: A command-line tool to list, describe and draw AWS Step Functions state machines" width="880"></p>
+<p align="center"><strong>A command-line tool to list, describe and draw AWS Step Functions state machines</strong></p>
+<p align="center"><a href="https://github.com/conao3/python-sfn/stargazers"><img src="https://img.shields.io/github/stars/conao3/python-sfn?style=flat" alt="GitHub stars"></a></p>
+<p align="center"><a href="#installation">Install</a> | <a href="#usage">Usage</a> | <a href="#license">License</a></p>
+<h1>sfn</h1>
 
 A command-line tool for working with AWS Step Functions. Provides streamlined commands for listing, describing, and visualizing state machines and their executions.
 
