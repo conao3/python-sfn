@@ -10,7 +10,7 @@ def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     add_subparsers = [
         fn
         for name, fn in inspect.getmembers(cmd, inspect.isfunction)
-        if name.startswith('add_subparser_')
+        if name.startswith("add_subparser_")
     ]
 
     for add_subparser in add_subparsers:
@@ -18,11 +18,16 @@ def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
 
     return parser, parser.parse_args()
 
+
 def main() -> None:
     parser, args = parse_args()
 
-    if hasattr(args, 'handler'):
+    if hasattr(args, "handler"):
         args.handler(args)
         return
 
     parser.print_help()
+
+
+if __name__ == "__main__":
+    main()

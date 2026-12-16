@@ -1,1 +1,1 @@
-from . import asset
+from . import asset as asset
