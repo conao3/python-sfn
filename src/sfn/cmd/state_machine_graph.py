@@ -13,6 +13,10 @@ INTEGRATION_ARN = re.compile(
     r"arn:[^:]+:states:::(?:aws-sdk:)?(?P<service>[^:]+):(?P<action>[^:]+)"
 )
 
+# Graphviz reinterprets backslashes in quoted IDs and copies IDs into SVG
+# titles and comments, where it leaves XML references and noncharacters as is.
+UNSAFE_ID = re.compile(r"[\\\x00-\x1f\x7f\ud800-\udfff\ufffe\uffff]|&#?[0-9A-Za-z]*;")
+
 
 def _label_text(value: str) -> str:
     """Escape text for a Graphviz HTML-like label, which must be valid XML."""
@@ -34,8 +38,7 @@ def graph_dot(definition: Any) -> str:
         raise ValueError("state names must be non-empty strings")
 
     # DOT quoted IDs allow ordinary ASL names, including spaces, Unicode,
-    # quotes, and DOT keywords. Use aliases for control characters and
-    # backslashes so Graphviz cannot reinterpret them in an identifier.
+    # quotes, and DOT keywords. Use aliases for names that are unsafe as IDs.
     used_ids = set(states)
 
     def free_id(name: str) -> str:
@@ -49,7 +52,7 @@ def graph_dot(definition: Any) -> str:
     ids = {
         name: (
             free_id(f"_state_{index}")
-            if re.search(r"[\\\x00-\x1f\x7f\ud800-\udfff]", name)
+            if UNSAFE_ID.search(name)
             else json.dumps(name, ensure_ascii=False)
         )
         for index, name in enumerate(states)

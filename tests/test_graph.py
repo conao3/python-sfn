@@ -1,10 +1,12 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
@@ -105,6 +107,38 @@ class GraphTests(unittest.TestCase):
         self.assertIn("dynamodb.getItem", result.stdout)
         self.assertIn("Needs &lt;review&gt;", result.stdout)
         self.assertIn("仕分け &amp;", result.stdout)
+
+    def test_names_unsafe_in_svg_identifiers_use_aliases(self):
+        for name in ("&;", "a&b;", "&#0;", "&#x1;", "a\ufffe", "a\uffff"):
+            with self.subTest(name=name):
+                dot = graph_dot(
+                    {"StartAt": name, "States": {name: {"Type": "Succeed"}}}
+                )
+                self.assertIn('"START" -> "_state_0";', dot)
+                self.assertIn('"_state_0" -> "END";', dot)
+
+    @unittest.skipUnless(shutil.which("dot"), "Graphviz is not installed")
+    def test_graphviz_svg_is_well_formed_for_special_names(self):
+        for name in ("R&D", "&;", "a&b;", "&#0;", "&#x1;", "a\ufffe", "a\uffff"):
+            with self.subTest(name=name):
+                result = subprocess.run(
+                    ["dot", "-Tsvg"],
+                    input=graph_dot(
+                        {"StartAt": name, "States": {name: {"Type": "Succeed"}}}
+                    ),
+                    capture_output=True,
+                    encoding="utf-8",
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, "")
+                labels = {
+                    element.text
+                    for element in ET.fromstring(result.stdout).iter(
+                        "{http://www.w3.org/2000/svg}text"
+                    )
+                }
+                self.assertIn(re.sub("[\ufffe\uffff]", "\ufffd", name), labels)
 
 
 class GraphCommandTests(unittest.TestCase):
