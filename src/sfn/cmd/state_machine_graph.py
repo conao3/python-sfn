@@ -1,4 +1,5 @@
 import argparse
+import functools
 import html
 import json
 import re
@@ -20,12 +21,14 @@ UNSAFE_ID = re.compile(r"[\\\x00-\x1f\x7f\ud800-\udfff\ufffe\uffff]|&#?[0-9A-Za-
 
 def _label_text(value: str) -> str:
     """Escape text for a Graphviz HTML-like label, which must be valid XML."""
-    return html.escape(
+    text = html.escape(
         re.sub(
             r"[\x00-\x08\x0b-\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]", "\ufffd", value
         ),
         quote=False,
     )
+    # Graphviz expands sequences such as \N and \G even in HTML-like labels.
+    return text.replace("\\", r"\\")
 
 
 def graph_dot(definition: Any) -> str:
@@ -72,15 +75,21 @@ def graph_dot(definition: Any) -> str:
         f'{end} [label="END", shape=doublecircle, margin=0.05];',
         f"{start} -> {target(definition.get('StartAt'), 'StartAt')};",
     ]
+    find_icon = functools.cache(aws_icon)
     for name, state in states.items():
-        lines.extend(_state_dot(name, state, ids[name], end, target))
+        lines.extend(_state_dot(name, state, ids[name], end, target, find_icon))
 
     lines.append("}")
     return "\n".join(lines)
 
 
 def _state_dot(
-    name: str, state: Any, node: str, end: str, target: Callable[[Any, str], str]
+    name: str,
+    state: Any,
+    node: str,
+    end: str,
+    target: Callable[[Any, str], str],
+    find_icon: Callable[[str], str | None],
 ) -> list[str]:
     location = f"state {name!r}"
     if not isinstance(state, dict):
@@ -97,7 +106,7 @@ def _state_dot(
         if match := INTEGRATION_ARN.match(resource):
             service, action = match.group("service", "action")
             label = f"{service}.{action}"
-            icon = aws_icon(service)
+            icon = find_icon(service)
 
     lines = []
     lines.append(

@@ -1,11 +1,25 @@
 import functools
 import glob
+import os
 from collections.abc import Callable
 
 
 @functools.cache
+def _icons_in(directory: str) -> list[str]:
+    return glob.glob("asset/aws/*.svg", root_dir=directory)
+
+
 def get_icons() -> list[str]:
-    return glob.glob("asset/aws/*.svg")
+    try:
+        directory = os.getcwd()
+    except FileNotFoundError:  # the working directory was deleted
+        return []
+    return _icons_in(directory)
+
+
+get_icons.cache_info = _icons_in.cache_info
+get_icons.cache_clear = _icons_in.cache_clear
+get_icons.cache_parameters = _icons_in.cache_parameters
 
 
 def aws_icon(name: str) -> str | None:

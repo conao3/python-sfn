@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from sfn.cmd.state_machine_graph import graph_dot
+from sfn.util.asset.aws_icon import get_icons
 
 DEFINITION = {
     "StartAt": "START",
@@ -68,6 +69,50 @@ class GraphTests(unittest.TestCase):
         self.assertIn('"START" -> "__state_0";', dot)
         self.assertIn('"__state_0" -> "_state_1";', dot)
         self.assertIn('"_state_1" -> "END";', dot)
+        self.assertIn(r"<BR />Line\\n>];", dot)
+
+    def test_icons_follow_the_working_directory(self):
+        definition = {
+            "StartAt": "A",
+            "States": {
+                "A": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::lambda:invoke",
+                    "End": True,
+                }
+            },
+        }
+        icon = "asset/aws/Arch_AWS-Lambda_16.svg"
+        self.addCleanup(get_icons.cache_clear)
+        self.addCleanup(os.chdir, os.getcwd())
+        with tempfile.TemporaryDirectory() as tmp:
+            with_icon, without_icon = Path(tmp, "with"), Path(tmp, "without")
+            without_icon.mkdir()
+            Path(with_icon, icon).parent.mkdir(parents=True)
+            Path(with_icon, icon).touch()
+            for order in ((with_icon, without_icon), (without_icon, with_icon)):
+                get_icons.cache_clear()
+                for directory in order:
+                    with self.subTest(order=order, directory=directory):
+                        os.chdir(directory)
+                        found = f'image="{icon}"' in graph_dot(definition)
+                        self.assertEqual(found, directory == with_icon)
+            os.chdir(without_icon)
+            without_icon.rmdir()
+            self.assertEqual(get_icons(), [])
+            os.chdir(tmp)
+
+    def test_each_service_icon_is_looked_up_once_per_graph(self):
+        task = {"Type": "Task", "Resource": "arn:aws:states:::sns:publish"}
+        definition = {
+            "StartAt": "A",
+            "States": {"A": {**task, "Next": "B"}, "B": {**task, "End": True}},
+        }
+        with patch("sfn.cmd.state_machine_graph.aws_icon", return_value=None) as icon:
+            graph_dot(definition)
+            icon.assert_called_once_with("sns")
+            graph_dot(definition)
+        self.assertEqual(icon.call_count, 2)
 
     def test_missing_or_mistyped_fields_explain_the_problem(self):
         for definition, error in [
@@ -119,7 +164,19 @@ class GraphTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("dot"), "Graphviz is not installed")
     def test_graphviz_svg_is_well_formed_for_special_names(self):
-        for name in ("R&D", "&;", "a&b;", "&#0;", "&#x1;", "a\ufffe", "a\uffff"):
+        for name in (
+            "R&D",
+            "&;",
+            "a&b;",
+            "&#0;",
+            "&#x1;",
+            "a\ufffe",
+            "a\uffff",
+            r"foo\N",
+            r"foo\G",
+            r"a\\N",
+            "a\\",
+        ):
             with self.subTest(name=name):
                 result = subprocess.run(
                     ["dot", "-Tsvg"],
