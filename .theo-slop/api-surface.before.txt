@@ -1,0 +1,26 @@
+102c4efdf5ce5852554f9cbb14fadfa3233dfffa
+Console script sfn = sfn.__main__:main
+python -m sfn (same parser, no command prints help, -h/--help at each level)
+  describe-state-machine --state-machine-arn ARN -> JSON, indent 2, default=str
+  list-state-machines [--max-items N] -> one ARN per line
+  list-executions --state-machine-arn ARN [--max-items N] [--status STATUS]
+    CSV name,status,start_date,stop_date,duration
+    STATUS = RUNNING | SUCCEEDED | FAILED | TIMED_OUT | ABORTED
+  state-machine-graph [FILE] -> DOT (default or "-" reads stdin)
+N is a nonnegative integer, default 100. Zero skips AWS and preserves CSV header.
+
+Python definitions and explicit re-exports (relative to sfn)
+__init__: no explicit exports
+__main__: parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace], main() -> None
+cmd.__all__: add_subparser_describe_state_machine, add_subparser_list_executions,
+  add_subparser_list_state_machines, add_subparser_state_machine_graph
+cmd.{describe_state_machine,list_executions,list_state_machines,state_machine_graph} each define
+  add_subparser(subparsers: argparse._SubParsersAction) -> None
+  main(args: argparse.Namespace)
+cmd.list_executions: FIELDS, STATUSES (tuples in CLI order above)
+cmd.state_machine_graph: graph_dot(definition: Any) -> str, INTEGRATION_ARN, UNSAFE_ID
+util: asset (module)
+util.asset: aws_icon (module)
+util.asset.aws_icon: get_icons() -> list[str], aws_icon(name: str) -> str | None
+Internal cmd._aws helpers imported by command modules:
+  stepfunctions_client(), nonnegative_int(value: str) -> int

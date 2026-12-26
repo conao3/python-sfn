@@ -1,0 +1,38 @@
+{
+  "base": "102c4efdf5ce5852554f9cbb14fadfa3233dfffa",
+  "environment": "Codex Cloud VM, repository root",
+  "python": "3.12.14",
+  "graphviz": "2.42.4",
+  "command": "PYTHONPATH=src python -m unittest discover -s tests",
+  "wall_seconds": [
+    0.749087,
+    0.678556,
+    0.624745,
+    0.674364,
+    0.686995,
+    0.85252,
+    0.678996,
+    0.659372,
+    0.713391,
+    0.842421
+  ],
+  "median_seconds": 0.6829955000000001,
+  "runs": 10,
+  "tests_per_run": 17,
+  "skips": 0,
+  "failures": 0,
+  "errors": 0,
+  "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "flaky_tests_observed": []
+}
